@@ -323,6 +323,15 @@
     
     document.addEventListener("click", unlockSound);
     document.addEventListener("keydown", unlockSound);
+   
+    const msgInput = document.getElementById("msg");
+
+    msgInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+            e.preventDefault(); // evita comportamento estranho
+            send();
+        }
+    });
 </script>
 
 </body>
