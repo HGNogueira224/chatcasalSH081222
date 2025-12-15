@@ -150,7 +150,7 @@ button {
 
     <div id="inputArea">
         <button onclick="toggleEmoji()">😀</button>
-        <input type="text" id="msg" placeholder="Mensagem" oninput="setTyping(true)" onkeydown="handleEnter(event)">
+        <input type="text" id="msg" placeholder="Mensagem" oninput="setTyping(true)">
         <button onclick="send()">➤</button>
     </div>
 </div>
@@ -162,18 +162,6 @@ button {
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
 <script>
-const login = document.getElementById("login");
-const chat = document.getElementById("chat");
-const messages = document.getElementById("messages");
-const typing = document.getElementById("typing");
-const msg = document.getElementById("msg");
-const replyBox = document.getElementById("replyBox");
-const replyText = document.getElementById("replyText");
-const emojiPicker = document.getElementById("emojiPicker");
-const email = document.getElementById("email");
-const password = document.getElementById("password");
-const loginError = document.getElementById("loginError");
-    
 let user = "";
 let replyTo = null;
 let firstLoad = true;
@@ -306,12 +294,6 @@ typingRef.on("value", s => {
     typing.textContent =
         s.val() && s.val() !== user ? `${s.val()} digitando...` : "";
 });
-function handleEnter(event) {
-    if (event.key === "Enter") {
-        event.preventDefault();
-        send();
-    }
-}    
 </script>
 
 </body>
