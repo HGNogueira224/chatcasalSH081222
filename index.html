@@ -7,7 +7,7 @@
 <style>
 body {
     font-family: Arial, sans-serif;
-    background: #121212;
+    background: #0f172a;
     color: white;
     display: flex;
     justify-content: center;
@@ -16,9 +16,9 @@ body {
 }
 #chat {
     width: 100%;
-    max-width: 400px;
-    background: #1e1e1e;
-    border-radius: 10px;
+    max-width: 420px;
+    background: #020617;
+    border-radius: 15px;
     display: flex;
     flex-direction: column;
     padding: 10px;
@@ -26,36 +26,72 @@ body {
 #messages {
     flex: 1;
     overflow-y: auto;
-    margin-bottom: 5px;
+    padding: 5px;
 }
 .msg {
-    margin: 5px 0;
+    max-width: 75%;
+    padding: 8px;
+    margin: 6px 0;
+    border-radius: 10px;
+    background: #1e293b;
+    cursor: pointer;
 }
 .me {
-    text-align: right;
-    color: #4fc3f7;
+    margin-left: auto;
+    background: #2563eb;
+}
+.reply {
+    font-size: 0.75em;
+    opacity: 0.7;
+    border-left: 2px solid #aaa;
+    padding-left: 5px;
+    margin-bottom: 3px;
 }
 .time {
-    font-size: 0.7em;
+    font-size: 0.65em;
     opacity: 0.6;
+    text-align: right;
 }
 #typing {
     font-size: 0.8em;
     opacity: 0.7;
     height: 16px;
 }
-input, button {
-    padding: 10px;
-    border-radius: 5px;
-    border: none;
-}
 #inputArea {
     display: flex;
+    align-items: center;
     gap: 5px;
 }
+input {
+    flex: 1;
+    padding: 10px;
+    border-radius: 20px;
+    border: none;
+}
 button {
-    background: #4fc3f7;
+    background: #2563eb;
+    border: none;
+    padding: 8px 12px;
+    border-radius: 50%;
     cursor: pointer;
+    color: white;
+}
+#emojiPicker {
+    display: none;
+    background: #020617;
+    border-radius: 10px;
+    padding: 5px;
+}
+#emojiPicker span {
+    cursor: pointer;
+    padding: 5px;
+}
+#replyBox {
+    font-size: 0.8em;
+    background: #1e293b;
+    padding: 5px;
+    border-left: 3px solid #60a5fa;
+    display: none;
 }
 </style>
 </head>
@@ -68,16 +104,25 @@ button {
     <div id="messages"></div>
     <div id="typing"></div>
 
+    <div id="replyBox"></div>
+
+    <div id="emojiPicker">
+        <span onclick="addEmoji('❤️')">❤️</span>
+        <span onclick="addEmoji('😂')">😂</span>
+        <span onclick="addEmoji('😍')">😍</span>
+        <span onclick="addEmoji('🥰')">🥰</span>
+        <span onclick="addEmoji('😢')">😢</span>
+    </div>
+
     <div id="inputArea">
-        <input type="text" id="msg" placeholder="Digite sua mensagem" oninput="setTyping(true)">
-        <button onclick="send()">Enviar</button>
+        <button onclick="toggleEmoji()">😀</button>
+        <input type="text" id="msg" placeholder="Mensagem" oninput="setTyping(true)">
+        <button onclick="send()">➤</button>
     </div>
 </div>
 
-<!-- 🔔 Som -->
 <audio id="sound" src="https://assets.mixkit.co/sfx/preview/mixkit-message-pop-alert-2354.mp3"></audio>
 
-<!-- Firebase -->
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
 
@@ -87,7 +132,6 @@ const firebaseConfig = {
   authDomain: "chat-casal-6e918.firebaseapp.com",
   databaseURL: "https://chat-casal-6e918-default-rtdb.firebaseio.com",
   projectId: "chat-casal-6e918",
-  storageBucket: "chat-casal-6e918.firebasestorage.app",
   messagingSenderId: "644645993884",
   appId: "1:644645993884:web:fc7a0138268a262a919c59"
 };
@@ -96,72 +140,74 @@ firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
 
 let user = prompt("Digite seu nome:");
+let replyTo = null;
+
 const messagesRef = db.ref("messages");
 const typingRef = db.ref("typing");
 
 function formatTime(ts) {
-    const d = new Date(ts);
-    return d.toLocaleTimeString("pt-BR", {
-        hour: "2-digit",
-        minute: "2-digit"
-    });
+    return new Date(ts).toLocaleTimeString("pt-BR", {hour:'2-digit', minute:'2-digit'});
 }
 
-// 📩 Receber mensagens
-messagesRef.limitToLast(100).on("child_added", snapshot => {
-    const data = snapshot.val();
+messagesRef.limitToLast(100).on("child_added", snap => {
+    const d = snap.val();
     const div = document.createElement("div");
-    div.classList.add("msg");
-    if (data.user === user) div.classList.add("me");
+    div.className = "msg" + (d.user === user ? " me" : "");
+    div.onclick = () => setReply(d.text);
 
     div.innerHTML = `
-        <strong>${data.user}</strong>: ${data.text}
-        <div class="time">${formatTime(data.time)}</div>
+        ${d.reply ? `<div class="reply">${d.reply}</div>` : ""}
+        ${d.text}
+        <div class="time">${formatTime(d.time)}</div>
     `;
 
-    document.getElementById("messages").appendChild(div);
+    messages.appendChild(div);
     div.scrollIntoView();
-
-    if (data.user !== user) {
-        document.getElementById("sound").play();
-    }
+    if (d.user !== user) sound.play();
 });
 
-// ✏️ Digitando…
-function setTyping(state) {
-    typingRef.set(state ? user : "");
-    if (state) {
-        clearTimeout(window.typingTimeout);
-        window.typingTimeout = setTimeout(() => {
-            typingRef.set("");
-        }, 1500);
-    }
-}
-
-typingRef.on("value", snap => {
-    const typingUser = snap.val();
-    const el = document.getElementById("typing");
-    if (typingUser && typingUser !== user) {
-        el.textContent = `${typingUser} está digitando...`;
-    } else {
-        el.textContent = "";
-    }
-});
-
-// 📤 Enviar mensagem
 function send() {
-    const input = document.getElementById("msg");
-    if (input.value.trim() === "") return;
+    const text = msg.value.trim();
+    if (!text) return;
 
     messagesRef.push({
-        user: user,
-        text: input.value,
+        user,
+        text,
+        reply: replyTo,
         time: Date.now()
     });
 
-    input.value = "";
-    setTyping(false);
+    msg.value = "";
+    replyTo = null;
+    replyBox.style.display = "none";
 }
+
+function setReply(text) {
+    replyTo = text;
+    replyBox.textContent = "Respondendo: " + text;
+    replyBox.style.display = "block";
+}
+
+function toggleEmoji() {
+    emojiPicker.style.display =
+        emojiPicker.style.display === "block" ? "none" : "block";
+}
+
+function addEmoji(e) {
+    msg.value += e;
+    emojiPicker.style.display = "none";
+}
+
+function setTyping(state) {
+    typingRef.set(state ? user : "");
+    clearTimeout(window.t);
+    window.t = setTimeout(() => typingRef.set(""), 1500);
+}
+
+typingRef.on("value", s => {
+    typing.textContent =
+        s.val() && s.val() !== user ? `${s.val()} digitando...` : "";
+});
 </script>
 
 </body>
