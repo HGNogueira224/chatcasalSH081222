@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Nosso Chat ❤️</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #121212;
+    color: white;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+}
+#chat {
+    width: 100%;
+    max-width: 400px;
+    background: #1e1e1e;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    padding: 10px;
+}
+#messages {
+    flex: 1;
+    overflow-y: auto;
+    margin-bottom: 10px;
+}
+.msg {
+    margin: 5px 0;
+}
+.me {
+    text-align: right;
+    color: #4fc3f7;
+}
+input, button {
+    padding: 10px;
+    border-radius: 5px;
+    border: none;
+}
+#inputArea {
+    display: flex;
+    gap: 5px;
+}
+button {
+    background: #4fc3f7;
+    cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div id="chat">
+    <h3>💬 Nosso Chat</h3>
+    <div id="messages"></div>
+
+    <div id="inputArea">
+        <input type="text" id="msg" placeholder="Digite sua mensagem">
+        <button onclick="send()">Enviar</button>
+    </div>
+</div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyDu3-2IuoSewR40MmpFgNgwU1fA0TKlX-g",
+  authDomain: "chat-casal-6e918.firebaseapp.com",
+  databaseURL: "https://chat-casal-6e918-default-rtdb.firebaseio.com",
+  projectId: "chat-casal-6e918",
+  storageBucket: "chat-casal-6e918.firebasestorage.app",
+  messagingSenderId: "644645993884",
+  appId: "1:644645993884:web:fc7a0138268a262a919c59"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+let user = prompt("Digite seu nome:");
+
+const messagesRef = db.ref("messages");
+
+messagesRef.limitToLast(100).on("child_added", snapshot => {
+    const data = snapshot.val();
+    const div = document.createElement("div");
+    div.classList.add("msg");
+    if (data.user === user) div.classList.add("me");
+    div.textContent = `${data.user}: ${data.text}`;
+    document.getElementById("messages").appendChild(div);
+    div.scrollIntoView();
+});
+
+function send() {
+    const input = document.getElementById("msg");
+    if (input.value.trim() === "") return;
+
+    messagesRef.push({
+        user: user,
+        text: input.value,
+        time: Date.now()
+    });
+
+    input.value = "";
+}
+</script>
+
+</body>
+</html>
