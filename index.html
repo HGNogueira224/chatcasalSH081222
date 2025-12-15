@@ -85,6 +85,18 @@
             font-size: 0.65em;
             opacity: 0.6;
             text-align: right;
+            display: flex;
+            justify-content: flex-end;
+            gap: 4px;
+            align-items: center;
+        }
+
+        .status {
+            font-size: 0.75em;
+        }
+
+        .read {
+            color: #60a5fa;
         }
 
         #typing {
@@ -214,7 +226,6 @@
     const messagesRef = db.ref("messages");
     const typingRef = db.ref("typing");
 
-    // 🔹 ELEMENTOS DOM (CORREÇÃO DO ERRO)
     const loginDiv = document.getElementById("login");
     const chatDiv = document.getElementById("chat");
     const messages = document.getElementById("messages");
@@ -229,7 +240,7 @@
 
     let user = null;
     let replyTo = null;
-    // 🔔 Pedir permissão para notificações
+
     if ("Notification" in window) {
         if (Notification.permission === "default") {
             Notification.requestPermission();
@@ -268,24 +279,60 @@
                 const div = document.createElement("div");
                 div.className = "msg" + (d.user === user ? " me" : "");
                 div.onclick = () => setReply(d.text);
-            
+
+                let status = "";
+                if (d.user === user) {
+                    if (d.read) status = `<span class="status read">✓✓</span>`;
+                    else if (d.delivered) status = `<span class="status">✓✓</span>`;
+                    else status = `<span class="status">✓</span>`;
+                }
+
                 div.innerHTML = `
                     <div class="username">${d.user}</div>
                     ${d.reply ? `<div class="reply">${d.reply}</div>` : ""}
                     ${d.text}
-                    <div class="time">${new Date(d.time).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}</div>
+                    <div class="time">
+                        ${new Date(d.time).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}
+                        ${status}
+                    </div>
                 `;
-            
+
                 messages.appendChild(div);
                 div.scrollIntoView();
-            
-                // 🔔 NOTIFICAÇÃO SE A ABA ESTIVER EM SEGUNDO PLANO
-                if (
-                    document.hidden &&
-                    d.user !== user
-                ) {
+
+                // 📦 Marca como entregue / lida
+                if (d.user !== user) {
+                    snap.ref.update({ delivered: true });
+
+                    if (!document.hidden) {
+                        snap.ref.update({ read: true });
+                    }
+                }
+
+                // 🔔 Notificação
+                if (document.hidden && d.user !== user) {
                     notify("💬 Nova mensagem", `${d.user}: ${d.text}`);
                 }
+            });
+
+            // 🔄 Atualiza status quando a mensagem muda (read/delivered)
+            messagesRef.on("child_changed", snap => {
+                const d = snap.val();
+
+                [...messages.children].forEach(div => {
+                    if (div.innerText.includes(d.text) && d.user === user) {
+                        const time = div.querySelector(".time");
+                        if (time) {
+                            time.innerHTML = `
+                                ${new Date(d.time).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}
+                                ${d.read
+                                    ? `<span class="status read">✓✓</span>`
+                                    : `<span class="status">✓✓</span>`
+                                }
+                            `;
+                        }
+                    }
+                });
             });
 
         } else {
@@ -304,7 +351,9 @@
             user,
             text,
             reply: replyTo,
-            time: Date.now()
+            time: Date.now(),
+            delivered: false,
+            read: false
         });
 
         msg.value = "";
@@ -352,6 +401,3 @@
         }
     });
 </script>
-
-</body>
-</html>
