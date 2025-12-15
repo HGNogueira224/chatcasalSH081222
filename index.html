@@ -87,11 +87,27 @@ button {
     padding: 5px;
 }
 #replyBox {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
     font-size: 0.8em;
     background: #1e293b;
     padding: 5px;
     border-left: 3px solid #60a5fa;
-    display: none;
+    border-radius: 5px;
+    gap: 5px;
+}
+#replyText {
+    flex: 1;
+    opacity: 0.8;
+}
+
+#cancelReply {
+    background: none;
+    border: none;
+    color: #f87171;
+    font-size: 1em;
+    cursor: pointer;
 }
 </style>
 </head>
@@ -104,7 +120,10 @@ button {
     <div id="messages"></div>
     <div id="typing"></div>
 
-    <div id="replyBox"></div>
+    <div id="replyBox">
+    <span id="replyText"></span>
+    <button id="cancelReply" onclick="cancelReply()">✖</button>
+    </div>
 
     <div id="emojiPicker">
         <span onclick="addEmoji('❤️')">❤️</span>
