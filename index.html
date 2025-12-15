@@ -43,7 +43,7 @@ body {
 }
 .me .username {
     display: none;
-}    
+}
 .me {
     margin-left: auto;
     background: #2563eb;
@@ -109,7 +109,6 @@ button {
     flex: 1;
     opacity: 0.8;
 }
-
 #cancelReply {
     background: none;
     border: none;
@@ -121,6 +120,7 @@ button {
 </head>
 
 <body>
+
 <div id="login" style="max-width:400px;background:#020617;padding:20px;border-radius:10px">
     <h3>🔒 Entrar no Chat</h3>
     <input id="email" placeholder="Email" style="width:100%;margin-bottom:10px">
@@ -128,7 +128,7 @@ button {
     <button onclick="login()" style="width:100%">Entrar</button>
     <p id="loginError" style="color:#f87171;font-size:0.8em"></p>
 </div>
-    
+
 <div id="chat" style="display:none">
     <h3>💬 Nosso Chat</h3>
 
@@ -136,8 +136,8 @@ button {
     <div id="typing"></div>
 
     <div id="replyBox">
-    <span id="replyText"></span>
-    <button id="cancelReply" onclick="cancelReply()">✖</button>
+        <span id="replyText"></span>
+        <button id="cancelReply" onclick="cancelReply()">✖</button>
     </div>
 
     <div id="emojiPicker">
@@ -150,7 +150,7 @@ button {
 
     <div id="inputArea">
         <button onclick="toggleEmoji()">😀</button>
-        <input type="text" id="msg" placeholder="Mensagem" oninput="setTyping(true)">
+        <input type="text" id="msg" placeholder="Mensagem" oninput="setTyping(true)" onkeydown="handleEnter(event)">
         <button onclick="send()">➤</button>
     </div>
 </div>
@@ -159,9 +159,26 @@ button {
 
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>    
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
 
 <script>
+let user = "";
+let replyTo = null;
+let firstLoad = true;
+let audioUnlocked = false;
+
+const sound = document.getElementById("sound");
+
+document.addEventListener("click", () => {
+    if (!audioUnlocked) {
+        sound.play().then(() => {
+            sound.pause();
+            sound.currentTime = 0;
+            audioUnlocked = true;
+        }).catch(() => {});
+    }
+});
+
 const firebaseConfig = {
   apiKey: "AIzaSyDu3-2IuoSewR40MmpFgNgwU1fA0TKlX-g",
   authDomain: "chat-casal-6e918.firebaseapp.com",
@@ -176,40 +193,39 @@ const db = firebase.database();
 const auth = firebase.auth();
 
 function login() {
-    const email = document.getElementById("email").value;
-    const password = document.getElementById("password").value;
-
-    auth.signInWithEmailAndPassword(email, password)
-        .catch(err => {
-            document.getElementById("loginError").textContent =
-                "Email ou senha inválidos";
-        });
+    auth.signInWithEmailAndPassword(
+        email.value,
+        password.value
+    ).catch(() => {
+        loginError.textContent = "Email ou senha inválidos";
+    });
 }
 
-auth.onAuthStateChanged(userAuth => {
-    if (userAuth) {
-        document.getElementById("login").style.display = "none";
-        document.getElementById("chat").style.display = "flex";
-
-        // Nome exibido no chat
-        user = userAuth.email.split("@")[0];
+auth.onAuthStateChanged(u => {
+    if (u) {
+        login.style.display = "none";
+        chat.style.display = "flex";
+        user = u.email.split("@")[0];
     } else {
-        document.getElementById("login").style.display = "block";
-        document.getElementById("chat").style.display = "none";
+        login.style.display = "block";
+        chat.style.display = "none";
     }
 });
-let replyTo = null;
 
 const messagesRef = db.ref("messages");
 const typingRef = db.ref("typing");
 
 function formatTime(ts) {
-    return new Date(ts).toLocaleTimeString("pt-BR", {hour:'2-digit', minute:'2-digit'});
+    return new Date(ts).toLocaleTimeString("pt-BR", {
+        hour: "2-digit",
+        minute: "2-digit"
+    });
 }
 
 messagesRef.limitToLast(100).on("child_added", snap => {
     const d = snap.val();
     const div = document.createElement("div");
+
     div.className = "msg" + (d.user === user ? " me" : "");
     div.onclick = () => setReply(d.text);
 
@@ -222,8 +238,14 @@ messagesRef.limitToLast(100).on("child_added", snap => {
 
     messages.appendChild(div);
     div.scrollIntoView();
-    if (d.user !== user) sound.play();
+
+    if (!firstLoad && d.user !== user && audioUnlocked) {
+        sound.currentTime = 0;
+        sound.play();
+    }
 });
+
+firstLoad = false;
 
 function send() {
     const text = msg.value.trim();
@@ -243,8 +265,13 @@ function send() {
 
 function setReply(text) {
     replyTo = text;
-    replyBox.textContent = "Respondendo: " + text;
-    replyBox.style.display = "block";
+    replyText.textContent = "Respondendo: " + text;
+    replyBox.style.display = "flex";
+}
+
+function cancelReply() {
+    replyTo = null;
+    replyBox.style.display = "none";
 }
 
 function toggleEmoji() {
@@ -267,6 +294,12 @@ typingRef.on("value", s => {
     typing.textContent =
         s.val() && s.val() !== user ? `${s.val()} digitando...` : "";
 });
+function handleEnter(event) {
+    if (event.key === "Enter") {
+        event.preventDefault();
+        send();
+    }
+}    
 </script>
 
 </body>
