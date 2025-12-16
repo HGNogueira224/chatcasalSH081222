@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Nosso Chat ❤️</title>
 
     <style>
@@ -162,6 +163,69 @@
             color: #f87171;
             font-size: 1em;
             cursor: pointer;
+        }
+        /* 📱 Ajustes para celular */
+        @media (max-width: 600px) {
+        
+            body {
+                justify-content: stretch;
+            }
+        
+            #chat {
+                max-width: 100%;
+                border-radius: 0;
+                height: 100dvh; /* melhor que 100vh no celular */
+            }
+        
+            #login {
+                width: 100%;
+                height: 100dvh;
+                border-radius: 0;
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+            }
+        
+            #messages {
+                padding: 8px;
+            }
+        
+            .msg {
+                max-width: 85%;
+                font-size: 0.95em;
+            }
+        
+            #inputArea {
+                padding: 8px;
+                gap: 6px;
+                position: sticky;
+                bottom: 0;
+                background: #020617;
+            }
+        
+            input {
+                font-size: 1em;
+                padding: 12px;
+            }
+        
+            button {
+                padding: 10px 14px;
+            }
+        
+            #emojiPicker {
+                position: absolute;
+                bottom: 60px;
+                left: 10px;
+                z-index: 20;
+            }
+        
+            #replyBox {
+                margin: 0 8px;
+            }
+        
+            #header h3 {
+                font-size: 1em;
+            }
         }
     </style>
 </head>
