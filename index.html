@@ -114,7 +114,7 @@ button{padding:10px 14px}
         <input type="text" id="msg" placeholder="Mensagem" oninput="setTyping(true)">
         <button onclick="send()">➤</button>
     </div>
-    <div id="mediaViewer" onclick="closeViewer()">
+    <div id="mediaViewer" onclick="closeViewer(event)">
         <span id="closeViewer">✖</span>
         <div id="mediaContent"></div>
     </div>
@@ -152,6 +152,7 @@ button{padding:10px 14px}
     const UPLOAD_PRESET = "chat-casal";
     let user = null;
     let replyTo = null;
+    let replyId = null;
     if ("Notification" in window) {
         if (Notification.permission === "default") {
             Notification.requestPermission();
@@ -171,7 +172,9 @@ button{padding:10px 14px}
     }
     function logout() {
         messagesRef.off();
-        typingRef.set("");
+        typingRef.once("value", s => {
+            if (s.val() === user) typingRef.set("");
+        });
         auth.signOut();
     }
     auth.onAuthStateChanged(userAuth => {
@@ -185,9 +188,12 @@ button{padding:10px 14px}
                 const div = document.createElement("div");
                 div.className = "msg" + (d.user === user ? " me" : "");
                 div.dataset.id = snap.key;
-                div.onclick = () => setReply({
-                    id: snap.key,
-                    text: d.text
+                div.addEventListener("click", e => {
+                    if (e.target.tagName === "IMG" || e.target.tagName === "VIDEO") return;
+                    setReply({
+                        id: snap.key,
+                        text: d.text || "[Mídia]"
+                    });
                 });
                 let status = "";
                 if (d.user === user) {
@@ -197,7 +203,7 @@ button{padding:10px 14px}
                 }
                 div.innerHTML = `
                     <div class="username">${d.user}</div>
-                    ${d.reply ? `<div class="reply">${d.reply}</div>` : ""}
+                    ${d.reply ? `<div class="reply">${d.reply.text}</div>` : ""}
                     ${renderMessage(d)}
                     <div class="time">
                         ${new Date(d.time).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}
@@ -253,10 +259,7 @@ button{padding:10px 14px}
             snapshot.forEach(snap => {
                 const d = snap.val();
                 if (d.user !== user && !d.read) {
-                    snap.ref.update({
-                        read: true,
-                        delivered: true
-                    });
+                    snap.ref.update({ read: true });
                 }
             });
         });
@@ -264,19 +267,28 @@ button{padding:10px 14px}
     function send() {
         const text = msg.value.trim();
         if (!text || !user) return;
+    
         messagesRef.push({
             user,
             text,
-            reply: replyTo,
+            reply: replyTo
+                ? {
+                    id: replyId,
+                    text: replyTo
+                }
+                : null,
             time: Date.now(),
             delivered: false,
             read: false
         });
+    
         msg.value = "";
         replyTo = null;
+        replyId = null;
         replyBox.style.display = "none";
     }
     function setReply(data) {
+        replyId = data.id;
         replyTo = data.text;
         replyText.textContent = "Respondendo: " + data.text;
         replyBox.style.display = "flex";
@@ -408,7 +420,8 @@ button{padding:10px 14px}
         mediaViewer.style.display = "flex";
     }
     
-    function closeViewer() {
+    function closeViewer(e) {
+        if (e && e.target !== mediaViewer) return;
         mediaViewer.style.display = "none";
         mediaContent.innerHTML = "";
     }
