@@ -41,6 +41,33 @@ button{padding:10px 14px}
 #replyBox{margin:0 8px}
 #header h3{font-size:1em}
 }
+#mediaViewer {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999;
+}
+
+#mediaViewer img,
+#mediaViewer video {
+    max-width: 95%;
+    max-height: 95%;
+    border-radius: 10px;
+}
+
+#closeViewer {
+    position: absolute;
+    top: 15px;
+    right: 15px;
+    font-size: 24px;
+    background: rgba(0,0,0,0.6);
+    border-radius: 50%;
+    padding: 5px 10px;
+    cursor: pointer;
+}    
 </style>
 </head>
 <body>
@@ -86,6 +113,10 @@ button{padding:10px 14px}
         <button onclick="toggleAttach()">➕</button>
         <input type="text" id="msg" placeholder="Mensagem" oninput="setTyping(true)">
         <button onclick="send()">➤</button>
+    </div>
+    <div id="mediaViewer" onclick="closeViewer()">
+        <span id="closeViewer">✖</span>
+        <div id="mediaContent"></div>
     </div>
 </div>
 <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
@@ -326,23 +357,59 @@ button{padding:10px 14px}
     }
     function renderMessage(d) {
         if (d.text) return d.text;
+    
         if (d.type === "image") {
-            return `<img src="${d.fileUrl}" style="max-width:100%;border-radius:8px">`;
+            return `
+                <img 
+                    src="${d.fileUrl}" 
+                    style="max-width:100%;border-radius:8px;cursor:pointer"
+                    onclick="openImage('${d.fileUrl}')"
+                >
+            `;
         }
+    
         if (d.type === "video") {
             return `
-                <video controls style="max-width:100%;border-radius:8px">
+                <video 
+                    controls 
+                    style="max-width:100%;border-radius:8px;cursor:pointer"
+                    onclick="openVideo('${d.fileUrl}')"
+                >
                     <source src="${d.fileUrl}">
-                </video>`;
+                </video>
+            `;
         }
+    
         return `
             <a href="${d.fileUrl}" target="_blank" style="color:#60a5fa">
                 📄 ${d.fileName}
-            </a>`;
+            </a>
+        `;
     }
     document.addEventListener("click", e => {
         if (!e.target.closest("#attachMenu") && !e.target.closest("button[onclick='toggleAttach()']")) {
             attachMenu.style.display = "none";
         }
     });
+    const mediaViewer = document.getElementById("mediaViewer");
+    const mediaContent = document.getElementById("mediaContent");
+    
+    function openImage(src) {
+        mediaContent.innerHTML = `<img src="${src}">`;
+        mediaViewer.style.display = "flex";
+    }
+    
+    function openVideo(src) {
+        mediaContent.innerHTML = `
+            <video controls autoplay>
+                <source src="${src}">
+            </video>
+        `;
+        mediaViewer.style.display = "flex";
+    }
+    
+    function closeViewer() {
+        mediaViewer.style.display = "none";
+        mediaContent.innerHTML = "";
+    }
 </script>
