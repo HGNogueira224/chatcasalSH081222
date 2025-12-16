@@ -153,7 +153,11 @@ button{padding:10px 14px}
                 const d = snap.val();
                 const div = document.createElement("div");
                 div.className = "msg" + (d.user === user ? " me" : "");
-                div.onclick = () => setReply(d.text);
+                div.dataset.id = snap.key;
+                div.onclick = () => setReply({
+                    id: snap.key,
+                    text: d.text
+                });
                 let status = "";
                 if (d.user === user) {
                     if (d.read) status = `<span class="status read">✓✓</span>`;
@@ -183,20 +187,25 @@ button{padding:10px 14px}
             });
             messagesRef.on("child_changed", snap => {
                 const d = snap.val();
-                [...messages.children].forEach(div => {
-                    if (div.innerText.includes(d.text) && d.user === user) {
-                        const time = div.querySelector(".time");
-                        if (time) {
-                            time.innerHTML = `
-                                ${new Date(d.time).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}
-                                ${d.read
-                                    ? `<span class="status read">✓✓</span>`
-                                    : `<span class="status">✓✓</span>`
-                                }
-                            `;
-                        }
+                const messageId = snap.key;
+            
+                const div = document.querySelector(`.msg[data-id="${messageId}"]`);
+                if (!div || d.user !== user) return;
+            
+                const time = div.querySelector(".time");
+                if (!time) return;
+            
+                time.innerHTML = `
+                    ${new Date(d.time).toLocaleTimeString("pt-BR", {
+                        hour: "2-digit",
+                        minute: "2-digit"
+                    })}
+                    ${
+                        d.read
+                            ? `<span class="status read">✓✓</span>`
+                            : `<span class="status">✓✓</span>`
                     }
-                });
+                `;
             });
 
         } else {
@@ -205,6 +214,23 @@ button{padding:10px 14px}
             messages.innerHTML = "";
             user = null;
         }
+    });
+    document.addEventListener("visibilitychange", () => {
+        if (document.hidden || !user) return;
+        messagesRef
+            .orderByChild("read")
+            .equalTo(false)
+            .once("value", snapshot => {
+                snapshot.forEach(snap => {
+                    const d = snap.val();
+                    if (d.user !== user) {
+                        snap.ref.update({
+                            read: true,
+                            delivered: true
+                        });
+                    }
+                });
+            });
     });
     function send() {
         const text = msg.value.trim();
@@ -221,9 +247,9 @@ button{padding:10px 14px}
         replyTo = null;
         replyBox.style.display = "none";
     }
-    function setReply(text) {
-        replyTo = text;
-        replyText.textContent = "Respondendo: " + text;
+    function setReply(data) {
+        replyTo = data.text;
+        replyText.textContent = "Respondendo: " + data.text;
         replyBox.style.display = "flex";
     }
     function cancelReply() {
