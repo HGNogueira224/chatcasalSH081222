@@ -142,6 +142,28 @@ button{padding:10px 14px}
     const messages = document.getElementById("messages");
     const typing = document.getElementById("typing");
     const msg = document.getElementById("msg");
+    msg.addEventListener("paste", async e => {
+        if (!e.clipboardData) return;
+    
+        for (const item of e.clipboardData.items) {
+            if (item.type.startsWith("image")) {
+                e.preventDefault(); // evita colar texto estranho
+    
+                const blob = item.getAsFile();
+                if (!blob) return;
+    
+                // cria um arquivo fake com nome
+                const file = new File(
+                    [blob],
+                    `imagem_${Date.now()}.png`,
+                    { type: blob.type }
+                );
+    
+                await uploadFile(file);
+                break;
+            }
+        }
+    });
     const replyBox = document.getElementById("replyBox");
     const replyText = document.getElementById("replyText");
     const emojiPicker = document.getElementById("emojiPicker");
