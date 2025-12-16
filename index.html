@@ -261,9 +261,11 @@
         <span onclick="addEmoji('🥰')">🥰</span>
         <span onclick="addEmoji('😢')">😢</span>
     </div>
+    <input type="file" id="fileInput" hidden onchange="uploadFile(this.files[0])">
 
     <div id="inputArea">
         <button onclick="toggleEmoji()">😀</button>
+        <button onclick="document.getElementById('fileInput').click()">📎</button>
         <input type="text" id="msg" placeholder="Mensagem" oninput="setTyping(true)">
         <button onclick="send()">➤</button>
     </div>
@@ -301,6 +303,9 @@
     const email = document.getElementById("email");
     const password = document.getElementById("password");
     const loginError = document.getElementById("loginError");
+
+    const CLOUD_NAME = "dsjw2ekqp";
+    const UPLOAD_PRESET = "chat-casal";
 
     let user = null;
     let replyTo = null;
@@ -354,7 +359,7 @@
                 div.innerHTML = `
                     <div class="username">${d.user}</div>
                     ${d.reply ? `<div class="reply">${d.reply}</div>` : ""}
-                    ${d.text}
+                    ${renderMessage(d)}
                     <div class="time">
                         ${new Date(d.time).toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}
                         ${status}
@@ -375,7 +380,7 @@
 
                 // 🔔 Notificação
                 if (document.hidden && d.user !== user) {
-                    notify("💬 Nova mensagem", `${d.user}: ${d.text}`);
+                    notify("💬 Nova mensagem", `${d.user}`);
                 }
             });
 
@@ -464,4 +469,57 @@
             send();
         }
     });
+    async function uploadFile(file) {
+        if (!file || !user) return;
+
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("upload_preset", UPLOAD_PRESET);
+
+        try {
+            const res = await fetch(
+                `https://api.cloudinary.com/v1_1/${CLOUD_NAME}/auto/upload`,
+                {
+                    method: "POST",
+                    body: formData
+                }
+            );
+
+            const data = await res.json();
+
+            // Envia pro Firebase
+            messagesRef.push({
+                user,
+                type: data.resource_type, // image | video | raw
+                fileUrl: data.secure_url,
+                fileName: file.name,
+                time: Date.now(),
+                delivered: false,
+                read: false
+            });
+
+        } catch (err) {
+            alert("Erro ao enviar arquivo");
+            console.error(err);
+        }
+    }
+    function renderMessage(d) {
+        if (d.text) return d.text;
+
+        if (d.type === "image") {
+            return `<img src="${d.fileUrl}" style="max-width:100%;border-radius:8px">`;
+        }
+
+        if (d.type === "video") {
+            return `
+                <video controls style="max-width:100%;border-radius:8px">
+                    <source src="${d.fileUrl}">
+                </video>`;
+        }
+
+        return `
+            <a href="${d.fileUrl}" target="_blank" style="color:#60a5fa">
+                📄 ${d.fileName}
+            </a>`;
+    }
 </script>
