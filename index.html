@@ -217,20 +217,18 @@ button{padding:10px 14px}
     });
     document.addEventListener("visibilitychange", () => {
         if (document.hidden || !user) return;
-        messagesRef
-            .orderByChild("read")
-            .equalTo(false)
-            .once("value", snapshot => {
-                snapshot.forEach(snap => {
-                    const d = snap.val();
-                    if (d.user !== user) {
-                        snap.ref.update({
-                            read: true,
-                            delivered: true
-                        });
-                    }
-                });
+    
+        messagesRef.once("value", snapshot => {
+            snapshot.forEach(snap => {
+                const d = snap.val();
+                if (d.user !== user && !d.read) {
+                    snap.ref.update({
+                        read: true,
+                        delivered: true
+                    });
+                }
             });
+        });
     });
     function send() {
         const text = msg.value.trim();
